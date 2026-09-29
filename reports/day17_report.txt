@@ -1,0 +1,40 @@
+=== DAY 17 SUMMARY ===
+
+run configuration:
+  generator: llama3.2:3b (temperature=0.0) | judge: gemma3:4b | embeddings: all-MiniLM-L6-v2
+  top_k=5 idk_threshold=0.30 | judge verdicts: 10/10 parsed, 0 fallback | llm cache: 28 hits / 0 misses
+
+gold set size (clean):                    5
+gold set size (stressed):                 5
+
+cell A  clean:     4/5  ->  5/5   (+1)
+cell A  stressed:  4/5  ->  4/5   (+0)
+system_ok clean:    4/5  ->  5/5
+system_ok stressed: 5/5  ->  5/5
+
+clean gold set (Exercise 1): 1.00 retrieval / 0.80 generation / 1.00 faithfulness / 1.00 relevance
+
+2x2 diagnosis matrix (clean, before):     {'A_HEALTHY': 4, 'C_HALLUCINATION': 1}
+2x2 diagnosis matrix (clean, after):      {'A_HEALTHY': 5}
+2x2 diagnosis matrix (stressed, before):  {'A_HEALTHY': 4, 'B_LUCKY_GUESS': 1}
+2x2 diagnosis matrix (stressed, after):   {'A_HEALTHY': 4, 'B_LUCKY_GUESS': 1}
+
+fixes applied:
+  - B (lucky guess):     gen_ok теперь refusal-aware (flag refused, а не подстрока), плюс переформулирован текст отказа — иначе внешние keyword-метрики путаются
+  - C (hallucination):   prompt requires QUOTING the exact phrase/number from the context and naming the term from the question (no pronoun start)
+  - D (compound):        not fixed by design: needs a KB change (new documents or reindexing), not a prompt change
+
+cell legend:
+  A_HEALTHY          ретрив нашёл нужный документ, генератор его использовал — система работает
+  B_LUCKY_GUESS      ретрив промахнулся; генерация при этом сработала корректно — вопрос вне базы знаний (покрытие KB) либо ключевое слово попало случайно
+  C_HALLUCINATION    документ найден, но генератор его не использовал / перефразировал — галлюцинация
+  D_COMPOUND_FAILURE сломан и ретрив, и генератор — чинить начинаем с ретрива
+
+notes:
+  - the Mars query can never reach cell A: there is no answer in the KB, so the correct
+    behaviour is the refusal. system_ok counts it as correct behaviour, cell B marks it
+    as a coverage gap, not as a generation bug.
+  - the judge must be stronger than the generator: llama3.2:3b as a judge gave relevance=0.0
+    for correct answers, gemma3:4b on the same rubric is calibrated.
+  - llm responses are cached on disk (.llm_cache.json): before/after must differ only by
+    the fix, not by sampling noise at temperature 0.

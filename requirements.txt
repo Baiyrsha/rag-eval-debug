@@ -1,0 +1,16 @@
+# Версии зафиксированы под День 17 (среда piscine2_w4, Windows + Ollama).
+# chromadb закреплён на 0.4.x осознанно: в 0.5+ меняется контракт эмбеддинг-функций
+# (__call__ начинает требовать **kwargs), rag_eval.py умеет обе версии, но проверен на 0.4.24.
+chromadb==0.4.24
+# chromadb 0.4.x вызывает posthog.capture(distinct_id, event, properties) — три позиционных
+# аргумента. Начиная с posthog 4 сигнатура стала keyword-only, и каждое телеметрическое
+# событие печатает «Failed to send telemetry event ...». Проверено: на 3.25.0 шума нет.
+# posthog в этой среде нужен только chromadb, поэтому пин безопасен.
+# Альтернатива — обновить chromadb до 0.5+/1.x.
+posthog==3.25.0
+sentence-transformers==2.7.0
+pandas==2.3.3
+ollama==0.6.2
+
+# Тесты: python -m pytest -q
+pytest>=7.4
